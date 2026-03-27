@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Niko's Radio">
+  <meta name="theme-color" content="#1a1008">
+  <title>Niko's Radio Box</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:wght@300;400;600&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --gold: #c9a84c; --gold-light: #e8c97a; --cream: #f5efe0; --dark: #1a1008; }
+    html, body { height: 100%; width: 100%; overflow: hidden; background: var(--dark); }
+    body { font-family: 'Cormorant Garamond', Georgia, serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; min-height: -webkit-fill-available; position: relative; }
+    .bg { position: fixed; inset: 0; z-index: 0; background: radial-gradient(ellipse 80% 60% at 50% 30%, #3d2005 0%, transparent 70%), radial-gradient(ellipse 60% 80% at 20% 80%, #1e0d02 0%, transparent 60%), linear-gradient(160deg, #1a0e05 0%, #0d0804 50%, #150c04 100%); }
+    .grain { position: fixed; inset: 0; z-index: 1; opacity: 0.07; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E"); background-size: 200px 200px; pointer-events: none; }
+    .glow { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+    .glow-orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0; animation: drift 8s ease-in-out infinite; }
+    .glow-orb:nth-child(1) { width: 300px; height: 300px; background: radial-gradient(circle, rgba(201,168,76,0.15), transparent 70%); top: 20%; left: 30%; }
+    .glow-orb:nth-child(2) { width: 200px; height: 200px; background: radial-gradient(circle, rgba(180,100,20,0.1), transparent 70%); top: 50%; left: 60%; animation-delay: -3s; }
+    @keyframes drift { 0%, 100% { opacity: 0; transform: translate(0,0) scale(1); } 50% { opacity: 1; transform: translate(20px,-30px) scale(1.1); } }
+
+    /* Pulse rings */
+    .pulse-rings { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+    .pulse-ring { position: absolute; inset: -30px; border-radius: 50%; border: 1px solid rgba(201,168,76,0.3); opacity: 0; transform: scale(0.8); }
+    .playing .pulse-ring:nth-child(1) { animation: pulse-out 2.5s ease-out infinite; }
+    .playing .pulse-ring:nth-child(2) { animation: pulse-out 2.5s ease-out infinite 0.8s; }
+    .playing .pulse-ring:nth-child(3) { animation: pulse-out 2.5s ease-out infinite 1.6s; }
+    @keyframes pulse-out { 0% { opacity: 0.6; transform: scale(0.85); } 100% { opacity: 0; transform: scale(1.6); } }
+
+    .card { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; padding: 16px 20px; width: 100%; max-width: 360px; }
+
+    .deco { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; opacity: 0.6; }
+    .deco-line { width: 50px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+    .deco-line.right { background: linear-gradient(90deg, var(--gold), transparent); }
+    .deco-diamond { width: 5px; height: 5px; border: 1px solid var(--gold); transform: rotate(45deg); }
+
+    /* Record */
+    .record-wrap { position: relative; width: 140px; height: 140px; margin-bottom: 16px; }
+    .record { width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #2a1a08 0%, #0d0804 40%, #1a1008 55%, #0a0602 70%, #1a1008 80%, #0d0804 100%); box-shadow: 0 0 0 2px rgba(201,168,76,0.15), 0 16px 50px rgba(0,0,0,0.8), inset 0 0 30px rgba(0,0,0,0.5); position: relative; overflow: hidden; animation: spin 4s linear infinite; animation-play-state: paused; }
+    .playing .record { animation-play-state: running; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .record::before { content: ''; position: absolute; inset: 12px; border-radius: 50%; background: repeating-radial-gradient(circle at center, transparent 0px, transparent 5px, rgba(201,168,76,0.04) 5px, rgba(201,168,76,0.04) 6px); }
+    .record-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle, #c9a84c 0%, #8b5e1a 60%, #5c3a0a 100%); display: flex; align-items: center; justify-content: center; z-index: 2; }
+    .record-label::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--dark); }
+    .tonearm { position: absolute; top: 6px; right: 6px; width: 58px; height: 58px; pointer-events: none; z-index: 3; transform-origin: top right; transform: rotate(-18deg); transition: transform 0.8s cubic-bezier(0.4,0,0.2,1); }
+    .playing .tonearm { transform: rotate(0deg); }
+    .tonearm svg { width: 100%; height: 100%; }
+
+    /* Title */
+    .title-section { text-align: center; margin-bottom: 16px; }
+    .eyebrow { font-size: 9px; font-weight: 300; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); opacity: 0.7; margin-bottom: 4px; }
+    .title { font-family: 'Playfair Display', Georgia, serif; font-size: 26px; font-weight: 700; color: var(--cream); line-height: 1.1; margin-bottom: 3px; }
+    .title em { font-style: italic; font-weight: 400; }
+
+    /* Station selector */
+    .stations { width: 100%; margin-bottom: 16px; display: flex; flex-direction: column; gap: 7px; }
+    .station-btn { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(201,168,76,0.2); background: rgba(201,168,76,0.04); cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all 0.2s ease; -webkit-tap-highlight-color: transparent; text-align: left; }
+    .station-btn:active { transform: scale(0.98); }
+    .station-btn.active { border-color: rgba(201,168,76,0.6); background: rgba(201,168,76,0.12); }
+    .station-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; background: rgba(201,168,76,0.1); border: 1px solid rgba(201,168,76,0.2); }
+    .station-btn.active .station-icon { background: rgba(201,168,76,0.2); border-color: rgba(201,168,76,0.5); }
+    .station-info { flex: 1; min-width: 0; }
+    .station-name { font-family: 'Cormorant Garamond', serif; font-size: 14px; font-weight: 600; color: var(--cream); letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .station-tag { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); opacity: 0.5; }
+    .station-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); opacity: 0; transition: opacity 0.3s; flex-shrink: 0; }
+    .station-btn.active .station-dot { opacity: 0.8; animation: blink 1.5s ease-in-out infinite; }
+    @keyframes blink { 0%, 100% { opacity: 0.8; } 50% { opacity: 0.2; } }
+
+    /* Play button */
+    .btn-wrap { position: relative; margin-bottom: 4px; }
+    .play-btn { width: 64px; height: 64px; border-radius: 50%; border: 1.5px solid rgba(201,168,76,0.5); background: rgba(201,168,76,0.08); cursor: pointer; display: flex; align-items: center; justify-content: center; position: relative; transition: all 0.3s ease; -webkit-tap-highlight-color: transparent; }
+    .play-btn:active { transform: scale(0.93); background: rgba(201,168,76,0.2); }
+    .play-btn::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid rgba(201,168,76,0.15); }
+    .btn-icon { fill: var(--gold-light); }
+    .loading-ring { position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid transparent; border-top-color: var(--gold); animation: rotate 0.8s linear infinite; display: none; }
+    @keyframes rotate { to { transform: rotate(360deg); } }
+
+    .status { margin-top: 10px; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); opacity: 0; transition: opacity 0.5s ease; height: 14px; }
+    .status.visible { opacity: 0.6; }
+    .eq { display: flex; align-items: flex-end; gap: 3px; height: 12px; margin-top: 8px; opacity: 0; transition: opacity 0.5s ease; }
+    .eq.visible { opacity: 1; }
+    .eq-bar { width: 3px; background: var(--gold); border-radius: 2px; animation: eq-dance 0.6s ease-in-out infinite alternate; }
+    .eq-bar:nth-child(1) { height: 5px; animation-duration: 0.5s; }
+    .eq-bar:nth-child(2) { height: 10px; animation-duration: 0.7s; animation-delay: 0.1s; }
+    .eq-bar:nth-child(3) { height: 7px; animation-duration: 0.4s; animation-delay: 0.2s; }
+    .eq-bar:nth-child(4) { height: 12px; animation-duration: 0.8s; animation-delay: 0.05s; }
+    .eq-bar:nth-child(5) { height: 4px; animation-duration: 0.6s; animation-delay: 0.15s; }
+    @keyframes eq-dance { from { transform: scaleY(0.4); } to { transform: scaleY(1.5); } }
+
+    /* Sleep Timer */
+    .timer-section { margin-top: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+    .timer-label { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); opacity: 0.4; }
+    .timer-pills { display: flex; gap: 5px; flex-wrap: nowrap; justify-content: center; }
+    .timer-pill { padding: 4px 9px; border-radius: 20px; border: 1px solid rgba(201,168,76,0.3); background: transparent; color: var(--gold); font-family: 'Cormorant Garamond', serif; font-size: 12px; letter-spacing: 1px; cursor: pointer; transition: all 0.2s ease; -webkit-tap-highlight-color: transparent; opacity: 0.5; }
+    .timer-pill:active { transform: scale(0.95); }
+    .timer-pill.active { background: rgba(201,168,76,0.15); border-color: var(--gold); opacity: 1; }
+    .timer-countdown { font-family: 'Playfair Display', Georgia, serif; font-size: 17px; font-style: italic; color: var(--cream); opacity: 0; transition: opacity 0.4s ease; letter-spacing: 1px; min-height: 22px; }
+    .timer-countdown.visible { opacity: 0.8; }
+    .timer-cancel { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); opacity: 0; background: none; border: none; cursor: pointer; transition: opacity 0.3s ease; -webkit-tap-highlight-color: transparent; padding: 2px 8px; }
+    .timer-cancel.visible { opacity: 0.35; }
+
+    .footer-deco { position: fixed; bottom: max(12px, env(safe-area-inset-bottom, 12px)); left: 50%; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 8px; opacity: 0.2; }
+    .footer-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--gold); }
+    .footer-line { width: 20px; height: 1px; background: var(--gold); }
+    @keyframes fade-out { 0% { opacity: 1; } 100% { opacity: 0; } }
+    .fading { animation: fade-out 3s ease-out forwards; }
+  </style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="grain"></div>
+  <div class="glow"><div class="glow-orb"></div><div class="glow-orb"></div></div>
+
+  <div class="card" id="card">
+    <div class="deco"><div class="deco-line"></div><div class="deco-diamond"></div><div class="deco-line right"></div></div>
+
+    <div class="record-wrap">
+      <div class="pulse-rings" id="pulseRings"><div class="pulse-ring"></div><div class="pulse-ring"></div><div class="pulse-ring"></div></div>
+      <div class="record"><div class="record-label"></div></div>
+      <div class="tonearm" id="tonearm">
+        <svg viewBox="0 0 70 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="62" cy="8" r="5" fill="#c9a84c" opacity="0.8"/>
+          <circle cx="62" cy="8" r="2.5" fill="#2a1a08"/>
+          <line x1="62" y1="8" x2="20" y2="60" stroke="#c9a84c" stroke-width="1.5" opacity="0.7"/>
+          <rect x="12" y="57" width="14" height="4" rx="1" fill="#c9a84c" opacity="0.6" transform="rotate(-5, 19, 59)"/>
+          <line x1="19" y1="61" x2="19" y2="65" stroke="#c9a84c" stroke-width="1" opacity="0.5"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="title-section">
+      <div class="eyebrow">Personal Radio</div>
+      <div class="title">Niko's <em>Radio Box</em></div>
+    </div>
+
+    <!-- Stations -->
+    <div class="stations">
+      <button class="station-btn active" onclick="selectStation(0, this)">
+        <div class="station-icon">☕</div>
+        <div class="station-info">
+          <div class="station-name">Caffè Jazz</div>
+
+        </div>
+        <div class="station-dot"></div>
+      </button>
+      <button class="station-btn" onclick="selectStation(1, this)">
+        <div class="station-icon">🍕</div>
+        <div class="station-info">
+          <div class="station-name">Pizza or Vinyl</div>
+
+        </div>
+        <div class="station-dot"></div>
+      </button>
+      <button class="station-btn" onclick="selectStation(2, this)">
+        <div class="station-icon">🎧</div>
+        <div class="station-info">
+          <div class="station-name">DeeJay</div>
+
+        </div>
+        <div class="station-dot"></div>
+      </button>
+    </div>
+
+    <div class="btn-wrap">
+      <button class="play-btn" onclick="togglePlay()" aria-label="Play/Stop">
+        <div class="loading-ring" id="loadingRing"></div>
+        <svg width="26" height="26" viewBox="0 0 28 28">
+          <polygon class="btn-icon" id="iconPlay" points="10,6 22,14 10,22"/>
+          <rect class="btn-icon" id="iconStop" x="8" y="7" width="4" height="14" rx="1" style="display:none"/>
+          <rect class="btn-icon" id="iconStop2" x="16" y="7" width="4" height="14" rx="1" style="display:none"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="status" id="status"></div>
+    <div class="eq" id="eq"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>
+
+    <div class="timer-section">
+      <div class="timer-label">Sleep Timer</div>
+      <div class="timer-pills">
+        <button class="timer-pill" onclick="setTimer(5, this)">5m</button>
+        <button class="timer-pill" onclick="setTimer(10, this)">10m</button>
+        <button class="timer-pill" onclick="setTimer(15, this)">15m</button>
+        <button class="timer-pill" onclick="setTimer(30, this)">30m</button>
+        <button class="timer-pill" onclick="setTimer(60, this)">60m</button>
+      </div>
+      <div class="timer-countdown" id="timerCountdown"></div>
+      <button class="timer-cancel" id="timerCancel" onclick="cancelTimer()">Cancel timer</button>
+    </div>
+  </div>
+
+  <div class="footer-deco"><div class="footer-line"></div><div class="footer-dot"></div><div class="footer-line"></div></div>
+
+  <audio id="audio" preload="none"></audio>
+
+  <script>
+    const stations = [
+      { name: 'Caffè Jazz',     url: 'https://geminione.it/proxy/cafejazz/stream',                                                              type: 'audio/mpeg' },
+      { name: 'Pizza or Vinyl', url: 'https://www.pizzaorvinyl.com:8443/pizzaorvinyl_mp3',                                                       type: 'audio/mpeg' },
+      { name: 'DeeJay',         url: 'https://streamcdnl1-4c4b867c89244861ac216426883d1ad0.msvdn.net/radiodeejay/radiodeejay/play1.m3u8',        type: 'application/x-mpegURL' },
+    ];
+
+    let currentStation = 0;
+    let isPlaying = false;
+    let sleepTimer = null;
+    let sleepEnd = null;
+    let countdownInterval = null;
+
+    const audio       = document.getElementById('audio');
+    const card        = document.getElementById('card');
+    const pulseRings  = document.getElementById('pulseRings');
+    const tonearm     = document.getElementById('tonearm');
+    const loadingRing = document.getElementById('loadingRing');
+    const iconPlay    = document.getElementById('iconPlay');
+    const iconStop    = document.getElementById('iconStop');
+    const iconStop2   = document.getElementById('iconStop2');
+    const status      = document.getElementById('status');
+    const eq          = document.getElementById('eq');
+    const timerCountdown = document.getElementById('timerCountdown');
+    const timerCancel    = document.getElementById('timerCancel');
+
+    // Load initial station
+    loadStation(0);
+
+    function loadStation(idx) {
+      const s = stations[idx];
+      audio.src = s.url;
+      audio.type = s.type;
+    }
+
+    function selectStation(idx, btn) {
+      const wasPlaying = isPlaying;
+      if (wasPlaying) {
+        audio.pause();
+        setPlaying(false);
+      }
+      currentStation = idx;
+      document.querySelectorAll('.station-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      loadStation(idx);
+      if (wasPlaying) {
+        setTimeout(() => startPlay(), 200);
+      }
+    }
+
+    function setLoading(v) {
+      if (v) { loadingRing.style.display = 'block'; status.textContent = 'Connecting...'; status.classList.add('visible'); }
+      else    { loadingRing.style.display = 'none'; }
+    }
+
+    function setPlaying(v) {
+      isPlaying = v;
+      if (v) {
+        card.classList.add('playing'); pulseRings.classList.add('playing'); tonearm.classList.add('playing');
+        iconPlay.style.display = 'none'; iconStop.style.display = 'block'; iconStop2.style.display = 'block';
+        status.textContent = 'On Air'; status.classList.add('visible'); eq.classList.add('visible');
+      } else {
+        card.classList.remove('playing'); pulseRings.classList.remove('playing'); tonearm.classList.remove('playing');
+        iconPlay.style.display = 'block'; iconStop.style.display = 'none'; iconStop2.style.display = 'none';
+        status.textContent = ''; status.classList.remove('visible'); eq.classList.remove('visible');
+      }
+    }
+
+    function startPlay() {
+      setLoading(true);
+      audio.load();
+      audio.play().catch(() => {
+        setLoading(false);
+        status.textContent = 'Tap again to retry';
+        status.classList.add('visible');
+      });
+    }
+
+    function togglePlay() {
+      if (!isPlaying) {
+        startPlay();
+      } else {
+        audio.pause();
+        audio.src = '';
+        setPlaying(false);
+        setLoading(false);
+        cancelTimer();
+        loadStation(currentStation);
+      }
+    }
+
+    function setTimer(minutes, btn) {
+      cancelTimer();
+      sleepEnd = Date.now() + minutes * 60 * 1000;
+      document.querySelectorAll('.timer-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      timerCountdown.classList.add('visible');
+      timerCancel.classList.add('visible');
+      updateCountdown();
+      countdownInterval = setInterval(updateCountdown, 1000);
+      sleepTimer = setTimeout(() => {
+        card.classList.add('fading');
+        setTimeout(() => {
+          audio.pause(); audio.src = '';
+          setPlaying(false); setLoading(false);
+          card.classList.remove('fading');
+          cancelTimer();
+          loadStation(currentStation);
+          status.textContent = 'Good night ♩';
+          status.classList.add('visible');
+          setTimeout(() => status.classList.remove('visible'), 4000);
+        }, 3000);
+      }, minutes * 60 * 1000);
+    }
+
+    function updateCountdown() {
+      if (!sleepEnd) return;
+      const remaining = Math.max(0, sleepEnd - Date.now());
+      const m = Math.floor(remaining / 60000);
+      const s = Math.floor((remaining % 60000) / 1000);
+      timerCountdown.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function cancelTimer() {
+      clearTimeout(sleepTimer); clearInterval(countdownInterval);
+      sleepTimer = null; sleepEnd = null;
+      timerCountdown.classList.remove('visible');
+      timerCancel.classList.remove('visible');
+      timerCountdown.textContent = '';
+      document.querySelectorAll('.timer-pill').forEach(p => p.classList.remove('active'));
+    }
+
+    audio.addEventListener('playing', () => { setLoading(false); setPlaying(true); });
+    audio.addEventListener('waiting', () => { if (isPlaying) status.textContent = 'Buffering...'; });
+    audio.addEventListener('error',   () => {
+      setLoading(false); setPlaying(false);
+      status.textContent = 'Stream unavailable'; status.classList.add('visible');
+      setTimeout(() => status.classList.remove('visible'), 3000);
+    });
+  </script>
+</body>
+</html>
